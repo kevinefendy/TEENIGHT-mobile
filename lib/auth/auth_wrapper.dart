@@ -1,113 +1,40 @@
-
 import 'package:flutter/material.dart';
 
-import '../services/auth_service.dart';
 import '../models/user_model.dart';
+import '../services/auth_service.dart';
+import '../customer/home.dart';
+import '../admin/dashboard.dart';
+import '../cashier/dashboard.dart';
 import 'login_screen.dart';
 
-// Temporary dashboard imports.
-// These will be replaced with real dashboards later.
-
+/// Menentukan layar yang ditampilkan berdasarkan status autentikasi dan role.
+///
+/// - Belum login: [LoginScreen]
+/// - Sudah login customer: [CustomerHome]
+/// - Sudah login admin: [AdminDashboard]
+/// - Sudah login kasir: [CashierDashboard]
 class AuthWrapper extends StatelessWidget {
   const AuthWrapper({super.key});
 
-  Future<UserModel?> _checkSession() async {
-    final token = await AuthService.getToken();
-
-    if (token == null || token.isEmpty) {
-      return null;
-    }
-
-    return await AuthService.getUser();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<UserModel?>(
-      future: _checkSession(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
-          );
-        }
-
-        if (snapshot.hasError || !snapshot.hasData) {
+    return ValueListenableBuilder<UserModel?>(
+      valueListenable: AuthService.instance.userNotifier,
+      builder: (context, user, _) {
+        if (user == null) {
           return const LoginScreen();
         }
 
-        final user = snapshot.data!;
-
         switch (user.role) {
           case 'admin':
-            return const RoleHomePage(
-              roleName: 'Admin',
-            );
-
+            return const AdminDashboard();
           case 'cashier':
-            return const RoleHomePage(
-              roleName: 'Cashier',
-            );
-
+            return const CashierDashboard();
           case 'customer':
-            return const RoleHomePage(
-              roleName: 'Customer',
-            );
-
           default:
-            return const LoginScreen();
+            return const CustomerHome();
         }
       },
-    );
-  }
-}
-
-// Temporary page until real dashboards are created.
-class RoleHomePage extends StatelessWidget {
-  final String roleName;
-
-  const RoleHomePage({
-    super.key,
-    required this.roleName,
-  });
-
-  Future<void> _logout(BuildContext context) async {
-    await AuthService.logout();
-
-    if (!context.mounted) return;
-
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const LoginScreen(),
-      ),
-      (route) => false,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('$roleName Dashboard'),
-        actions: [
-          IconButton(
-            onPressed: () => _logout(context),
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Text(
-          'Welcome to $roleName Dashboard!',
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
     );
   }
 }

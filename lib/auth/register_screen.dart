@@ -1,7 +1,13 @@
-
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../services/api_service.dart';
+
+const _kBg = Color(0xFF0A0A0A);
+const _kCard = Color(0xFF141414);
+const _kPrimaryText = Color(0xFFFFFFFF);
+const _kSecondaryText = Color(0xFFA0A0A0);
+const _kBorder = Color(0xFF292929);
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -12,305 +18,239 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
-
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
-
-  bool _isLoading = false;
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
+  final _nameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  bool _loading = false;
+  String? _error;
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
+    _nameCtrl.dispose();
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _register() async {
+  Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
 
     try {
-      final response = await AuthService.register(
-        name: _nameController.text.trim(),
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
+      await AuthService.instance.register(
+        name: _nameCtrl.text.trim(),
+        email: _emailCtrl.text.trim(),
+        password: _passwordCtrl.text.trim(),
       );
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            response['message'] ?? 'Registration successful.',
-          ),
-          backgroundColor: Colors.green,
-        ),
-      );
-
-      Navigator.pop(context);
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
-    } finally {
+      // Registrasi berhasil: kembali ke layar login.
       if (mounted) {
-        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Registrasi berhasil. Silakan login.')),
+        );
+        Navigator.pop(context);
       }
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } catch (e) {
+      setState(() => _error = 'Terjadi kesalahan saat registrasi.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
-  }
-
-  InputDecoration _inputDecoration({
-    required String hint,
-    required IconData icon,
-    Widget? suffixIcon,
-  }) {
-    return InputDecoration(
-      hintText: hint,
-      prefixIcon: Icon(icon),
-      suffixIcon: suffixIcon,
-      border: const OutlineInputBorder(),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        foregroundColor: Colors.black,
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(28),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+      backgroundColor: _kBg,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Card(
+            color: _kCard,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: _kBorder),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
               child: Form(
                 key: _formKey,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Center(
-                      child: Text(
-                        'TEENIGHT',
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 4,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 45),
-
                     const Text(
                       'Create Account',
                       style: TextStyle(
-                        fontSize: 28,
+                        color: _kPrimaryText,
+                        fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 8),
-
                     const Text(
-                      'Create an account to get started with TEENIGHT.',
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 14,
+                      'Join TEENIGHT today',
+                      style: TextStyle(color: _kSecondaryText, fontSize: 14),
+                    ),
+                    const SizedBox(height: 28),
+                    if (_error != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.red.withValues(alpha: 0.5)),
+                        ),
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+                        ),
                       ),
-                    ),
-
-                    const SizedBox(height: 30),
-
-                    const Text(
-                      'Full Name',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-
-                    const SizedBox(height: 10),
-
+                      const SizedBox(height: 16),
+                    ],
                     TextFormField(
-                      controller: _nameController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: _inputDecoration(
-                        hint: 'Enter your full name',
-                        icon: Icons.person_outline,
+                      controller: _nameCtrl,
+                      style: const TextStyle(color: _kPrimaryText),
+                      decoration: InputDecoration(
+                        labelText: 'Full Name',
+                        labelStyle: const TextStyle(color: _kSecondaryText),
+                        hintText: 'John Doe',
+                        hintStyle: const TextStyle(color: _kSecondaryText),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: _kBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: _kPrimaryText),
+                        ),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Full name is required.';
+                          return 'Nama lengkap wajib diisi';
+                        }
+                        if (value.trim().length < 2) {
+                          return 'Nama minimal 2 karakter';
                         }
                         return null;
                       },
                     ),
-
-                    const SizedBox(height: 20),
-
-                    const Text(
-                      'Email Address',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-
-                    const SizedBox(height: 10),
-
+                    const SizedBox(height: 16),
                     TextFormField(
-                      controller: _emailController,
+                      controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: _inputDecoration(
-                        hint: 'Enter your email',
-                        icon: Icons.email_outlined,
+                      style: const TextStyle(color: _kPrimaryText),
+                      decoration: InputDecoration(
+                        labelText: 'Email',
+                        labelStyle: const TextStyle(color: _kSecondaryText),
+                        hintText: 'you@example.com',
+                        hintStyle: const TextStyle(color: _kSecondaryText),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: _kBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: _kPrimaryText),
+                        ),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Email is required.';
+                          return 'Email wajib diisi';
                         }
-
-                        if (!RegExp(
-                          r'^[^@]+@[^@]+\.[^@]+$',
-                        ).hasMatch(value.trim())) {
-                          return 'Enter a valid email address.';
+                        if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                            .hasMatch(value.trim())) {
+                          return 'Format email tidak valid';
                         }
-
                         return null;
                       },
                     ),
-
-                    const SizedBox(height: 20),
-
-                    const Text(
-                      'Password',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-
-                    const SizedBox(height: 10),
-
+                    const SizedBox(height: 16),
                     TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      decoration: _inputDecoration(
-                        hint: 'Create a password',
-                        icon: Icons.lock_outline,
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                          ),
+                      controller: _passwordCtrl,
+                      obscureText: true,
+                      style: const TextStyle(color: _kPrimaryText),
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        labelStyle: const TextStyle(color: _kSecondaryText),
+                        hintText: '••••••••',
+                        hintStyle: const TextStyle(color: _kSecondaryText),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: _kBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: _kPrimaryText),
                         ),
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Password is required.';
+                          return 'Password wajib diisi';
                         }
-
                         if (value.length < 8) {
-                          return 'Password must be at least 8 characters.';
+                          return 'Password minimal 8 karakter';
                         }
-
                         return null;
                       },
                     ),
-
-                    const SizedBox(height: 20),
-
-                    const Text(
-                      'Confirm Password',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    TextFormField(
-                      controller: _confirmPasswordController,
-                      obscureText: _obscureConfirmPassword,
-                      decoration: _inputDecoration(
-                        hint: 'Confirm your password',
-                        icon: Icons.lock_outline,
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _obscureConfirmPassword =
-                                  !_obscureConfirmPassword;
-                            });
-                          },
-                          icon: Icon(
-                            _obscureConfirmPassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                          ),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please confirm your password.';
-                        }
-
-                        if (value != _passwordController.text) {
-                          return 'Passwords do not match.';
-                        }
-
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 30),
-
+                    const SizedBox(height: 24),
                     SizedBox(
                       width: double.infinity,
-                      height: 52,
+                      height: 48,
                       child: ElevatedButton(
-                        onPressed: _isLoading ? null : _register,
-                        child: _isLoading
+                        onPressed: _loading ? null : _handleRegister,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _kPrimaryText,
+                          foregroundColor: _kBg,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: _loading
                             ? const SizedBox(
-                                width: 22,
-                                height: 22,
+                                height: 20,
+                                width: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: Color(0xFF0A0A0A),
                                 ),
                               )
                             : const Text(
-                                'CREATE ACCOUNT',
+                                'Create Account',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                       ),
                     ),
-
                     const SizedBox(height: 20),
-
-                    Center(
-                      child: TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text(
-                          'Already have an account? Sign In',
-                          style: TextStyle(color: Colors.black),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text(
+                          "Already have an account? ",
+                          style: TextStyle(color: _kSecondaryText, fontSize: 14),
                         ),
-                      ),
+                        TextButton(
+                          onPressed: _loading
+                              ? null
+                              : () => Navigator.pop(context),
+                          child: const Text(
+                            'Login',
+                            style: TextStyle(
+                              color: _kPrimaryText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

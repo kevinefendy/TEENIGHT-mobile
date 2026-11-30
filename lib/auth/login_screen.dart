@@ -1,9 +1,15 @@
-
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
-import '../models/user_model.dart';
+import '../services/api_service.dart';
 import 'register_screen.dart';
+
+/// Warna desain TEENIGHT (dark mode, modern minimalis).
+const _kBg = Color(0xFF0A0A0A);
+const _kCard = Color(0xFF141414);
+const _kPrimaryText = Color(0xFFFFFFFF);
+const _kSecondaryText = Color(0xFFA0A0A0);
+const _kBorder = Color(0xFF292929);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -14,284 +20,215 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-
-  bool _isLoading = false;
-  bool _obscurePassword = true;
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  bool _loading = false;
+  String? _error;
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _login() async {
+  Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
 
     try {
-      final UserModel user = await AuthService.login(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
+      await AuthService.instance.login(
+        email: _emailCtrl.text.trim(),
+        password: _passwordCtrl.text.trim(),
       );
-
-      if (!mounted) return;
-
-      _navigateByRole(user.role);
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
-    } finally {
+      // Login berhasil: AuthService.instance.userNotifier terupdate,
+      // AuthWrapper secara otomatis berpindah ke layar sesuai role.
       if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
-  }
-
-  void _navigateByRole(String role) {
-    Widget destination;
-
-    switch (role) {
-      case 'admin':
-        destination = const RolePlaceholder(roleName: 'Admin');
-        break;
-
-      case 'cashier':
-        destination = const RolePlaceholder(roleName: 'Cashier');
-        break;
-
-      case 'customer':
-        destination = const RolePlaceholder(roleName: 'Customer');
-        break;
-
-      default:
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Invalid account role.'),
-            backgroundColor: Colors.red,
-          ),
+          const SnackBar(content: Text('Login berhasil')),
         );
-        return;
+      }
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } catch (e) {
+      setState(() => _error = 'Terjadi kesalahan saat login.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => destination,
-      ),
-    );
-  }
-
-  void _openRegister() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const RegisterScreen(),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(28),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+      backgroundColor: _kBg,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Card(
+            color: _kCard,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: _kBorder),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
               child: Form(
                 key: _formKey,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Center(
-                      child: Text(
-                        'TEENIGHT',
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 4,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 55),
-
                     const Text(
-                      'Welcome Back!',
+                      'Welcome back!',
                       style: TextStyle(
-                        fontSize: 28,
+                        color: _kPrimaryText,
+                        fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 8),
-
                     const Text(
-                      'Sign in to continue shopping with TEENIGHT.',
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 14,
-                      ),
+                      'Sign in to your account',
+                      style: TextStyle(color: _kSecondaryText, fontSize: 14),
                     ),
-
-                    const SizedBox(height: 35),
-
-                    const Text(
-                      'Email Address',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(height: 28),
+                    if (_error != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.red.withValues(alpha: 0.5)),
+                        ),
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+                        ),
                       ),
-                    ),
-
-                    const SizedBox(height: 10),
-
+                      const SizedBox(height: 16),
+                    ],
                     TextFormField(
-                      controller: _emailController,
+                      controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        hintText: 'Enter your email',
-                        prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
+                      style: const TextStyle(color: _kPrimaryText),
+                      decoration: InputDecoration(
+                        labelText: 'Email',
+                        labelStyle: const TextStyle(color: _kSecondaryText),
+                        hintText: 'you@example.com',
+                        hintStyle: const TextStyle(color: _kSecondaryText),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: _kBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: _kPrimaryText),
+                        ),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Email is required.';
+                          return 'Email wajib diisi';
                         }
-
-                        if (!RegExp(
-                          r'^[^@]+@[^@]+\.[^@]+$',
-                        ).hasMatch(value.trim())) {
-                          return 'Enter a valid email address.';
+                        if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                            .hasMatch(value.trim())) {
+                          return 'Format email tidak valid';
                         }
-
                         return null;
                       },
                     ),
-
-                    const SizedBox(height: 22),
-
-                    const Text(
-                      'Password',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
+                    const SizedBox(height: 16),
                     TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
+                      controller: _passwordCtrl,
+                      obscureText: true,
+                      style: const TextStyle(color: _kPrimaryText),
                       decoration: InputDecoration(
-                        hintText: 'Enter your password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                          ),
+                        labelText: 'Password',
+                        labelStyle: const TextStyle(color: _kSecondaryText),
+                        hintText: '••••••••',
+                        hintStyle: const TextStyle(color: _kSecondaryText),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: _kBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: _kPrimaryText),
                         ),
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Password is required.';
+                          return 'Password wajib diisi';
                         }
-
                         return null;
                       },
                     ),
-
-                    const SizedBox(height: 30),
-
+                    const SizedBox(height: 24),
                     SizedBox(
                       width: double.infinity,
-                      height: 52,
+                      height: 48,
                       child: ElevatedButton(
-                        onPressed: _isLoading ? null : _login,
-                        child: _isLoading
+                        onPressed: _loading ? null : _handleLogin,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _kPrimaryText,
+                          foregroundColor: _kBg,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: _loading
                             ? const SizedBox(
-                                width: 22,
-                                height: 22,
+                                height: 20,
+                                width: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: Color(0xFF0A0A0A),
                                 ),
                               )
                             : const Text(
-                                'SIGN IN',
+                                'Login',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                       ),
                     ),
-
-                    const SizedBox(height: 25),
-
-                    Center(
-                      child: TextButton(
-                        onPressed: _openRegister,
-                        child: const Text(
-                          "Don't have an account? Register",
-                          style: TextStyle(color: Colors.black),
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text(
+                          "Don't have an account? ",
+                          style: TextStyle(color: _kSecondaryText, fontSize: 14),
                         ),
-                      ),
+                        TextButton(
+                          onPressed: _loading
+                              ? null
+                              : () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const RegisterScreen(),
+                                    ),
+                                  ),
+                          child: const Text(
+                            'Create Account',
+                            style: TextStyle(
+                              color: _kPrimaryText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// Temporary destination until real dashboards are implemented.
-class RolePlaceholder extends StatelessWidget {
-  final String roleName;
-
-  const RolePlaceholder({
-    super.key,
-    required this.roleName,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('$roleName Dashboard'),
-      ),
-      body: Center(
-        child: Text(
-          'Welcome, $roleName!',
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
           ),
         ),
       ),
