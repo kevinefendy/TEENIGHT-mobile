@@ -111,4 +111,25 @@ class ApiService {
     );
     return _handle(response);
   }
+
+  /// PATCH [path] dengan [body] dikirim sebagai JSON.
+  Future<Map<String, dynamic>> patch(String path,
+      {Map<String, dynamic>? body, Map<String, String>? headers}) async {
+    final response = await _client.patch(
+      _uri(path),
+      headers: _headers(extra: headers),
+      body: body != null ? jsonEncode(body) : null,
+    );
+    return _handle(response);
+  }
+
+  /// DELETE [path].
+  Future<Map<String, dynamic>> delete(String path,
+      {Map<String, String>? headers}) async {
+    final response = await _client.delete(
+      _uri(path),
+      headers: _headers(extra: headers),
+    );
+    return _handle(response);
+  }
 }
