@@ -136,9 +136,9 @@ class _CustomerHomeState extends State<CustomerHome> {
                             width: 120,
                             height: 60,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF141414),
+                              color: const Color(0xFFF7F7F7),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFF292929)),
+                              border: Border.all(color: const Color(0xFFE5E5E5)),
                             ),
                             child: Center(child: Text(c.name, overflow: TextOverflow.ellipsis)),
                           ),

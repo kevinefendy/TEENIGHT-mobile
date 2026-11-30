@@ -124,9 +124,9 @@ class _TotalBar extends StatelessWidget {
     final subtotal = CartService.instance.subtotal;
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF141414),
-        border: Border(top: BorderSide(color: const Color(0xFF292929))),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE5E5E5))),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

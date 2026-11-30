@@ -2,14 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'auth/auth_wrapper.dart';
 
-/// Warna desain TEENIGHT (dark mode, modern minimalis fashion commerce).
-const _kBg = Color(0xFF0A0A0A);
-const _kCard = Color(0xFF141414);
-const _kPrimaryText = Color(0xFFFFFFFF);
-const _kSecondaryText = Color(0xFFA0A0A0);
-const _kBorder = Color(0xFF292929);
-const _kAccent = Color(0xFFFFFFFF);
-
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const TeenightApp());
@@ -20,69 +12,99 @@ class TeenightApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const bg = Color(0xFFFFFFFF);
+    const surface = Color(0xFFF7F7F7);
+    const primaryText = Color(0xFF111111);
+    const secondaryText = Color(0xFF6B6B6B);
+    const border = Color(0xFFE5E5E5);
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'TEENIGHT',
       theme: ThemeData(
         useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: _kBg,
-        cardColor: _kCard,
-        dividerColor: _kBorder,
-        colorScheme: const ColorScheme.dark(
-          surface: _kCard,
-          onSurface: _kPrimaryText,
-          primary: _kAccent,
-          onPrimary: _kBg,
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: bg,
+        cardColor: Colors.white,
+        dividerColor: border,
+        colorScheme: const ColorScheme.light(
+          surface: bg,
+          onSurface: primaryText,
+          primary: primaryText,
+          onPrimary: Colors.white,
+          secondary: surface,
+          onSecondary: primaryText,
         ),
         textTheme: const TextTheme(
-          bodyLarge: TextStyle(color: _kPrimaryText),
-          bodyMedium: TextStyle(color: _kPrimaryText),
-          titleLarge: TextStyle(
-            color: _kPrimaryText,
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-          ),
-          titleMedium: TextStyle(
-            color: _kPrimaryText,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-          labelLarge: TextStyle(color: _kPrimaryText),
+          bodyLarge: TextStyle(color: primaryText),
+          bodyMedium: TextStyle(color: primaryText),
+          bodySmall: TextStyle(color: secondaryText),
+          titleLarge: TextStyle(color: primaryText, fontSize: 22, fontWeight: FontWeight.w700),
+          titleMedium: TextStyle(color: primaryText, fontSize: 16, fontWeight: FontWeight.w600),
+          labelLarge: TextStyle(color: primaryText),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: _kCard,
-          foregroundColor: _kPrimaryText,
+          backgroundColor: bg,
+          foregroundColor: primaryText,
           elevation: 0,
+          scrolledUnderElevation: 0,
           centerTitle: true,
-          iconTheme: IconThemeData(color: _kPrimaryText),
+          titleTextStyle: TextStyle(
+            color: primaryText,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.2,
+          ),
+          iconTheme: IconThemeData(color: primaryText),
+        ),
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: border),
+          ),
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: _kCard,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: _kBorder),
+            borderSide: const BorderSide(color: border),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: _kBorder),
+            borderSide: const BorderSide(color: border),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: _kPrimaryText),
+            borderSide: const BorderSide(color: primaryText, width: 1.2),
           ),
-          labelStyle: const TextStyle(color: _kSecondaryText),
-          hintStyle: const TextStyle(color: _kSecondaryText),
+          labelStyle: const TextStyle(color: secondaryText),
+          hintStyle: const TextStyle(color: secondaryText),
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: _kPrimaryText,
-            foregroundColor: _kBg,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+            backgroundColor: primaryText,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            textStyle: const TextStyle(fontWeight: FontWeight.w600),
           ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: primaryText,
+            side: const BorderSide(color: border),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+        chipTheme: ChipThemeData(
+          backgroundColor: surface,
+          side: const BorderSide(color: border),
+          labelStyle: const TextStyle(color: primaryText, fontSize: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         ),
       ),
       home: const AuthWrapper(),
