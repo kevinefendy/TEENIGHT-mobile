@@ -1,4 +1,3 @@
-import '../config/api_config.dart';
 import '../models/product_model.dart';
 import '../models/product_variant_model.dart';
 import 'api_service.dart';

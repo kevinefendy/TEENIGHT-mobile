@@ -6,7 +6,6 @@ import '../services/auth_service.dart';
 import '../services/collection_service.dart';
 import '../services/product_service.dart';
 import '../auth/login_screen.dart';
-import 'detail_product.dart';
 import 'cart.dart';
 
 class CustomerHome extends StatefulWidget {
@@ -246,7 +245,7 @@ class _ProductCard extends StatelessWidget {
                     product.imageUrl!,
                     width: double.infinity,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.image),
+                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.image),
                   )
                 : const Center(child: Icon(Icons.image)),
           ),

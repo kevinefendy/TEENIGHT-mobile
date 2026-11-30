@@ -1,24 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../models/product_model.dart';
-import '../models/product_variant_model.dart';
 import '../services/cart_service.dart';
-import 'detail_product.dart';
-
-/// Placeholder layar checkout (diimplementasikan penuh dalam Phase 4).
-class CheckoutScreen extends StatelessWidget {
-  const CheckoutScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Checkout')),
-      body: const Center(
-        child: Text('Checkout (Phase 4)'),
-      ),
-    );
-  }
-}
+import 'checkout.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -32,7 +15,7 @@ class _CartScreenState extends State<CartScreen> {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<List<CartItem>>(
       valueListenable: CartService.instance.itemsNotifier,
-      builder: (_, items, __) {
+      builder: (context, items, child) {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Cart'),

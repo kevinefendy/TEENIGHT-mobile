@@ -1,4 +1,3 @@
-import '../config/api_config.dart';
 import '../models/collection_model.dart';
 import 'api_service.dart';
 import 'auth_service.dart';

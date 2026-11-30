@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/product_model.dart';
 import '../models/product_variant_model.dart';
-import '../services/auth_service.dart';
 import '../services/cart_service.dart';
 import '../services/product_service.dart';
 import 'cart.dart';
@@ -87,7 +86,7 @@ class _DetailProductState extends State<DetailProduct> {
               widget.product.imageUrl!,
               height: 280,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) =>
+              errorBuilder: (context, error, stackTrace) =>
                   const SizedBox(height: 200, child: Icon(Icons.image)),
             ),
           const SizedBox(height: 20),
