@@ -53,6 +53,19 @@ class AuthService {
     }
   }
 
+  /// Restore session dari SharedPreferences saat app start.
+  Future<void> restoreSession() async {
+    final token = await getToken();
+    final user = await getUser();
+    if (token != null && token.isNotEmpty && user != null) {
+      _api.setToken(token);
+      userNotifier.value = user;
+    } else {
+      _api.clearToken();
+      userNotifier.value = null;
+    }
+  }
+
   /// Login dengan email dan password. Mengembalikan [UserModel] dan token.
   ///
   /// Response backend yang diharapkan:

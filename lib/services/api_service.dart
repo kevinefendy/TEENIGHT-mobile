@@ -132,4 +132,59 @@ class ApiService {
     );
     return _handle(response);
   }
+
+  /// POST [path] sebagai `multipart/form-data`.
+  ///
+  /// Dipakai untuk upload gambar produk: [fields] berisi data teks
+  /// (angka dikirim sebagai String, backend mengonversinya sendiri) dan
+  /// [file] adalah berkas gambar beserta [fileName]-nya.
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    List<http.MultipartFile> files = const [],
+    Map<String, String>? headers,
+  }) async {
+    final request = http.MultipartRequest('POST', _uri(path));
+    request.headers.addAll(_authOnly(extra: headers));
+    request.fields.addAll(fields);
+    for (final file in files) {
+      request.files.add(file);
+    }
+    return _send(request);
+  }
+
+  /// PATCH [path] sebagai `multipart/form-data` (sama seperti [postMultipart]).
+  Future<Map<String, dynamic>> patchMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    List<http.MultipartFile> files = const [],
+    Map<String, String>? headers,
+  }) async {
+    final request = http.MultipartRequest('PATCH', _uri(path));
+    request.headers.addAll(_authOnly(extra: headers));
+    request.fields.addAll(fields);
+    for (final file in files) {
+      request.files.add(file);
+    }
+    return _send(request);
+  }
+
+  /// Header untuk multipart: HANYA Authorization + Accept.
+  /// `Content-Type` tidak disertakan agar `http` menghitung boundary-nya
+  /// sendiri (jika diset manual, body akan rusak dan server 400).
+  Map<String, String> _authOnly({Map<String, String>? extra}) {
+    final headers = <String, String>{'Accept': 'application/json'};
+    if (_token != null && _token!.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $_token';
+    }
+    headers.addAll(extra ?? {});
+    return headers;
+  }
+
+  /// Mengirim [request] dan mengolah responsnya seperti `_handle`.
+  Future<Map<String, dynamic>> _send(http.BaseRequest request) async {
+    final streamed = await _client.send(request);
+    final response = await http.Response.fromStream(streamed);
+    return _handle(response);
+  }
 }

@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../core/theme/app_colors.dart';
+import '../core/utils/currency.dart';
+import '../core/widgets/action_tile.dart';
+import '../core/widgets/dashboard_skeleton.dart';
+import '../core/widgets/error_state.dart';
+import '../core/widgets/highlight_card.dart';
+import '../core/widgets/pill_label.dart';
+import '../core/widgets/round_icon_button.dart';
+import '../core/widgets/section_header.dart';
+import '../core/widgets/stat_grid.dart';
+import '../core/widgets/stat_tile.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
-import '../auth/login_screen.dart';
-import 'manage_products.dart';
-import 'manage_accounts.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -22,6 +31,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   int paidOrders = 0;
   int shippedOrders = 0;
   int completedOrders = 0;
+  int cancelledOrders = 0;
   double totalSales = 0;
 
   @override
@@ -45,6 +55,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       int paid = 0;
       int shipped = 0;
       int completed = 0;
+      int cancelled = 0;
       double sales = 0;
 
       for (final raw in data) {
@@ -59,6 +70,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         if (status == 'paid' || paymentStatus == 'paid') paid++;
         if (status == 'shipped') shipped++;
         if (status == 'completed') completed++;
+        if (status == 'cancelled') cancelled++;
         if (paymentStatus == 'paid' || status == 'paid' || status == 'shipped' || status == 'completed') {
           sales += price;
         }
@@ -71,6 +83,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         paidOrders = paid;
         shippedOrders = shipped;
         completedOrders = completed;
+        cancelledOrders = cancelled;
         totalSales = sales;
         loading = false;
       });
@@ -83,113 +96,160 @@ class _AdminDashboardState extends State<AdminDashboard> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        error = 'Failed to load dashboard data.';
+        error = 'Gagal memuat data dashboard.';
         loading = false;
       });
     }
   }
 
   Future<void> _logout() async {
+    // Router refreshListenable akan mengarahkan ke /login otomatis.
     await AuthService.instance.logout();
-    if (!mounted) return;
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (_) => false,
-    );
+  }
+
+  String get _displayName {
+    final name = (AuthService.instance.userNotifier.value?.name ?? '').trim();
+    if (name.isEmpty) return 'Admin';
+    return name.split(RegExp(r'\s+')).first;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Admin Dashboard'),
-        actions: [
-          IconButton(onPressed: _logout, icon: const Icon(Icons.logout)),
-        ],
-      ),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _loadStats,
+          child: loading
+              ? const DashboardSkeleton(tileCount: 6)
+              : error != null
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       children: [
-                        Text(error!, style: const TextStyle(color: Colors.redAccent)),
-                        const SizedBox(height: 16),
-                        ElevatedButton(onPressed: _loadStats, child: const Text('Retry')),
+                        const SizedBox(height: 80),
+                        ErrorState(subtitle: error!, onPrimary: _loadStats),
                       ],
-                    ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadStats,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      const Text(
-                        'Overview',
-                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 16),
-                      _StatCard(label: 'Total Orders', value: '$totalOrders'),
-                      _StatCard(label: 'Pending Orders', value: '$pendingOrders'),
-                      _StatCard(label: 'Paid Orders', value: '$paidOrders'),
-                      _StatCard(label: 'Shipped Orders', value: '$shippedOrders'),
-                      _StatCard(label: 'Completed Orders', value: '$completedOrders'),
-                      _StatCard(label: 'Total Sales', value: 'Rp ${totalSales.toStringAsFixed(0)}'),
-                      const SizedBox(height: 24),
-                      const Text(
-                        'Management',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton.icon(
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const ManageProductsScreen()),
-                        ),
-                        icon: const Icon(Icons.inventory_2),
-                        label: const Text('Manage Products'),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton.icon(
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const ManageAccountsScreen()),
-                        ),
-                        icon: const Icon(Icons.people),
-                        label: const Text('Manage Accounts'),
-                      ),
-                    ],
-                  ),
-                ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _StatCard({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: const TextStyle(fontSize: 16)),
-            Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          ],
+                    )
+                  : _buildContent(),
         ),
       ),
+    );
+  }
+
+  Widget _buildContent() {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Halo, $_displayName',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const PillLabel(text: 'ADMIN'),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Berikut ringkasan toko hari ini',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            RoundIconButton(icon: Icons.logout_outlined, tooltip: 'Keluar', onTap: _logout),
+          ],
+        ),
+        const SizedBox(height: 20),
+        HighlightCard(
+          icon: Icons.trending_up_rounded,
+          label: 'Total Penjualan',
+          value: Currency.format(totalSales),
+          subtitle: '$totalOrders pesanan tercatat di sistem',
+        ),
+        const SizedBox(height: 24),
+        const SectionHeader(title: 'Ringkasan Pesanan'),
+        const SizedBox(height: 12),
+        StatGrid(
+          children: [
+            StatTile(
+              icon: Icons.receipt_long_outlined,
+              label: 'Total Pesanan',
+              value: '$totalOrders',
+              background: AppColors.bg,
+              foreground: AppColors.black,
+            ),
+            StatTile(
+              icon: Icons.schedule,
+              label: 'Menunggu Bayar',
+              value: '$pendingOrders',
+              background: AppColors.orangeSoft,
+              foreground: AppColors.orange,
+            ),
+            StatTile(
+              icon: Icons.payments_outlined,
+              label: 'Dibayar',
+              value: '$paidOrders',
+              background: AppColors.limeSoft,
+              foreground: AppColors.green,
+            ),
+            StatTile(
+              icon: Icons.local_shipping_outlined,
+              label: 'Dikirim',
+              value: '$shippedOrders',
+              background: AppColors.blueSoft,
+              foreground: AppColors.blue,
+            ),
+            StatTile(
+              icon: Icons.check_circle_outline,
+              label: 'Selesai',
+              value: '$completedOrders',
+              background: AppColors.tealSoft,
+              foreground: AppColors.teal,
+            ),
+            StatTile(
+              icon: Icons.cancel_outlined,
+              label: 'Dibatalkan',
+              value: '$cancelledOrders',
+              background: AppColors.redSoft,
+              foreground: AppColors.red,
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        const SectionHeader(title: 'Kelola Toko'),
+        const SizedBox(height: 12),
+        ActionTile(
+          icon: Icons.inventory_2_outlined,
+          title: 'Kelola Produk',
+          subtitle: 'Tambah, ubah, atau hapus produk',
+          background: AppColors.limeSoft,
+          foreground: AppColors.black,
+          onTap: () => context.push('/admin/products'),
+        ),
+        const SizedBox(height: 12),
+        ActionTile(
+          icon: Icons.people_outline,
+          title: 'Kelola Akun',
+          subtitle: 'Lihat role pengguna yang terdaftar',
+          background: AppColors.purpleSoft,
+          foreground: AppColors.purple,
+          onTap: () => context.push('/admin/accounts'),
+        ),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }

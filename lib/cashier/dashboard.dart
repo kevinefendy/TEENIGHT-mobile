@@ -1,9 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../core/theme/app_colors.dart';
+import '../core/widgets/action_tile.dart';
+import '../core/widgets/dashboard_skeleton.dart';
+import '../core/widgets/error_state.dart';
+import '../core/widgets/highlight_card.dart';
+import '../core/widgets/pill_label.dart';
+import '../core/widgets/round_icon_button.dart';
+import '../core/widgets/section_header.dart';
+import '../core/widgets/stat_grid.dart';
+import '../core/widgets/stat_tile.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
-import '../auth/login_screen.dart';
-import 'manage_orders.dart';
 
 class CashierDashboard extends StatefulWidget {
   const CashierDashboard({super.key});
@@ -65,82 +74,139 @@ class _CashierDashboardState extends State<CashierDashboard> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        error = 'Failed to load dashboard.';
+        error = 'Gagal memuat data dashboard.';
         loading = false;
       });
     }
   }
 
   Future<void> _logout() async {
+    // Router refreshListenable akan mengarahkan ke /login otomatis.
     await AuthService.instance.logout();
-    if (!mounted) return;
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (_) => false,
-    );
+  }
+
+  String get _displayName {
+    final name = (AuthService.instance.userNotifier.value?.name ?? '').trim();
+    if (name.isEmpty) return 'Kasir';
+    return name.split(RegExp(r'\s+')).first;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Cashier Dashboard'),
-        actions: [
-          IconButton(onPressed: _logout, icon: const Icon(Icons.logout)),
-        ],
-      ),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : error != null
-              ? Center(child: Text(error!))
-              : RefreshIndicator(
-                  onRefresh: _loadStats,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      const Text('Order Overview', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 16),
-                      _StatCard(label: 'Total Orders', value: '$totalOrders'),
-                      _StatCard(label: 'Pending', value: '$pendingOrders'),
-                      _StatCard(label: 'Paid', value: '$paidOrders'),
-                      _StatCard(label: 'Shipped', value: '$shippedOrders'),
-                      _StatCard(label: 'Completed', value: '$completedOrders'),
-                      const SizedBox(height: 24),
-                      ElevatedButton.icon(
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const ManageOrdersScreen()),
-                        ),
-                        icon: const Icon(Icons.receipt_long),
-                        label: const Text('Manage Orders'),
-                      ),
-                    ],
-                  ),
-                ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  const _StatCard({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: const TextStyle(fontSize: 16)),
-            Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          ],
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _loadStats,
+          child: loading
+              ? const DashboardSkeleton(tileCount: 4)
+              : error != null
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        const SizedBox(height: 80),
+                        ErrorState(subtitle: error!, onPrimary: _loadStats),
+                      ],
+                    )
+                  : _buildContent(),
         ),
       ),
+    );
+  }
+
+  Widget _buildContent() {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Halo, $_displayName',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const PillLabel(text: 'KASIR'),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Proses pesanan pelanggan dengan cepat',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            RoundIconButton(icon: Icons.logout_outlined, tooltip: 'Keluar', onTap: _logout),
+          ],
+        ),
+        const SizedBox(height: 20),
+        HighlightCard(
+          icon: Icons.pending_actions_outlined,
+          label: 'Perlu Diproses',
+          value: '$pendingOrders',
+          subtitle: pendingOrders == 0
+              ? 'Tidak ada pesanan yang tertunda, bagus!'
+              : 'pesanan menunggu tindakan kasir',
+        ),
+        const SizedBox(height: 24),
+        const SectionHeader(title: 'Ringkasan Pesanan'),
+        const SizedBox(height: 12),
+        StatGrid(
+          children: [
+            StatTile(
+              icon: Icons.receipt_long_outlined,
+              label: 'Total Pesanan',
+              value: '$totalOrders',
+              background: AppColors.bg,
+              foreground: AppColors.black,
+            ),
+            StatTile(
+              icon: Icons.payments_outlined,
+              label: 'Dibayar',
+              value: '$paidOrders',
+              background: AppColors.limeSoft,
+              foreground: AppColors.green,
+            ),
+            StatTile(
+              icon: Icons.local_shipping_outlined,
+              label: 'Dikirim',
+              value: '$shippedOrders',
+              background: AppColors.blueSoft,
+              foreground: AppColors.blue,
+            ),
+            StatTile(
+              icon: Icons.check_circle_outline,
+              label: 'Selesai',
+              value: '$completedOrders',
+              background: AppColors.tealSoft,
+              foreground: AppColors.teal,
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        const SectionHeader(title: 'Pekerjaan Hari Ini'),
+        const SizedBox(height: 12),
+        ActionTile(
+          icon: Icons.receipt_long_outlined,
+          title: 'Kelola Pesanan',
+          subtitle: 'Ubah status pesanan & isi nomor resi',
+          background: AppColors.limeSoft,
+          foreground: AppColors.black,
+          onTap: () => context.push('/cashier/orders'),
+        ),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }
