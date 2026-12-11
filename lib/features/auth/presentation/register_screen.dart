@@ -42,7 +42,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password: _passwordCtrl.text.trim(),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Registrasi berhasil. Silakan masuk.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Registration successful. Please login.')));
       context.go('/login');
     } on ApiException catch (e) {
       setState(() => _error = e.message);
@@ -56,7 +56,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Daftar')),
+      appBar: AppBar(title: const Text('Register')),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -70,7 +70,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   children: [
                     const Text('Buat Akun TEENIGHT', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
-                    const Text('Daftar untuk mulai belanja streetwear favoritmu.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+                    const Text('Register to shop streetwear favorites', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
                     const SizedBox(height: 32),
                     if (_error != null) ...[
                       Container(
@@ -114,14 +114,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       onPressed: _loading ? null : _register,
                       child: _loading
                           ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Text('Daftar'),
+                          : const Text('Register'),
                     ),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Text('Sudah punya akun? ', style: TextStyle(color: AppColors.textSecondary)),
-                        TextButton(onPressed: _loading ? null : () => context.go('/login'), child: const Text('Masuk')),
+                        TextButton(onPressed: _loading ? null : () => context.go('/login'), child: const Text('Login')),
                       ],
                     ),
                   ],

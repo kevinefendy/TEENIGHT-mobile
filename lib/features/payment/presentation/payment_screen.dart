@@ -108,49 +108,50 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ]),
                 ),
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Link Pembayaran Midtrans', style: TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 8),
-                    const Text('Buka link pembayaran di browser, selesaikan pembayaran, lalu kembali ke aplikasi dan cek status.', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-                    const SizedBox(height: 12),
-                    if (_snapUrl != null)
+                if (_snapUrl != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('Link Pembayaran Midtrans', style: TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 8),
+                      const Text('Buka link pembayaran di browser, selesaikan pembayaran, lalu kembali ke aplikasi dan cek status.', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                      const SizedBox(height: 12),
                       SelectableText(_snapUrl!, style: const TextStyle(fontSize: 13, color: AppColors.textPrimary)),
-                    const SizedBox(height: 12),
-                    Row(children: [
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: _snapUrl == null ? null : () async {
-                            final uri = Uri.parse(_snapUrl!);
-                            final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-                            if (!ok && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal membuka link pembayaran')));
-                            }
-                          },
-                          child: const Text('Buka Pembayaran'),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () async {
+                              final uri = Uri.parse(_snapUrl!);
+                              final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                              if (!ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal membuka link pembayaran')));
+                              }
+                            },
+                            child: const Text('Buka Pembayaran'),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _snapUrl == null ? null : () async {
-                            await Clipboard.setData(ClipboardData(text: _snapUrl!));
-                            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Link pembayaran disalin')));
-                          },
-                          child: const Text('Salin Link'),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () async {
+                              await Clipboard.setData(ClipboardData(text: _snapUrl!));
+                              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Link pembayaran disalin')));
+                            },
+                            child: const Text('Salin Link'),
+                          ),
                         ),
-                      ),
+                      ]),
                     ]),
-                  ]),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: _checking ? null : _checkStatus,
-                  child: _checking ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Cek Status Pembayaran'),
-                ),
-                const SizedBox(height: 12),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _checking ? null : _checkStatus,
+                    child: _checking ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Cek Status Pembayaran'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 OutlinedButton(onPressed: () => context.go('/orders'), child: const Text('Lihat Pesanan Saya')),
               ],
             ),

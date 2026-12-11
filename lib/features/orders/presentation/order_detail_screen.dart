@@ -98,7 +98,10 @@ class OrderDetailScreen extends ConsumerWidget {
               ),
               if (order.status == BadgeType.menungguBayar) ...[
                 const SizedBox(height: 16),
-                ElevatedButton(onPressed: () => context.push('/payment'), child: const Text('Bayar Sekarang')),
+                ElevatedButton(
+                  onPressed: order.id.isEmpty ? null : () => context.push('/payment?orderId=${order.id}'),
+                  child: const Text('Bayar Sekarang'),
+                ),
               ],
             ],
           );

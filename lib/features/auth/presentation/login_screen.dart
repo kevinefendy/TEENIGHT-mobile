@@ -64,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     const Text('TEENIGHT', textAlign: TextAlign.center, style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 2)),
                     const SizedBox(height: 8),
-                    const Text('Masuk untuk melanjutkan belanja', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+                    const Text('Login to continue shopping', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
                     const SizedBox(height: 36),
                     if (_error != null) ...[
                       Container(
@@ -102,14 +102,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: _loading ? null : _login,
                       child: _loading
                           ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Text('Masuk'),
+                          : const Text('Login'),
                     ),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text('Belum punya akun? ', style: TextStyle(color: AppColors.textSecondary)),
-                        TextButton(onPressed: _loading ? null : () => context.push('/register'), child: const Text('Daftar')),
+                        const Text("Don't have an account? ", style: TextStyle(color: AppColors.textSecondary)),
+                        TextButton(onPressed: _loading ? null : () => context.push('/register'), child: const Text('Register')),
                       ],
                     ),
                   ],

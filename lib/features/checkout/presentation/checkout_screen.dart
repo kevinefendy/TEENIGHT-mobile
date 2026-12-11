@@ -53,7 +53,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       ref.invalidate(myOrdersProvider);
       ref.read(checkoutDraftProvider.notifier).clear();
       if (!mounted) return;
-      final order = data['order'] as Map<String, dynamic>?;
+      // Backend bisa mengembalikan order di `data.order` atau langsung di `data`.
+      final order = (data['order'] as Map<String, dynamic>?) ??
+          (data['id'] != null ? data : null);
       final orderId = order?['id']?.toString() ?? '';
       final orderCode = order?['order_code']?.toString() ?? '';
       final total = order?['total_price']?.toString() ?? draft.subtotal.toString();
@@ -144,8 +146,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   Widget _item(CheckoutDraftItem item) {
+    final imageUrl = item.imageUrl;
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(width: 64, height: 64, decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.checkroom_outlined, color: AppColors.textMuted)),
+      Container(
+        width: 64,
+        height: 64,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(10)),
+        child: imageUrl != null && imageUrl.isNotEmpty
+            ? Image.network(
+                imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const Icon(Icons.checkroom_outlined, color: AppColors.textMuted),
+              )
+            : const Icon(Icons.checkroom_outlined, color: AppColors.textMuted),
+      ),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Expanded(child: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600))), if (item.isPreOrder) const StatusBadge(type: BadgeType.preOrder)]),
